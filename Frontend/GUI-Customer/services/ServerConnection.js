@@ -63,6 +63,7 @@ export default class{
 	connect(callback) {
 		var socket = new SockJS(this.URI + socketEndpoint);
 		var stomp = Stomp.over(socket);
+		this.stomp = stomp;
 
 		stomp.connect({}, (frame) => {
 
@@ -72,10 +73,11 @@ export default class{
 			});
 		});
 	}
-		
+
 	disconnect() {
-		if (stomp != null) {
-			stomp.disconnect();
+		if (this.stomp) {
+			this.stomp.disconnect();
+			this.stomp = null;
 		}
 		console.log("Disconnected");
 	}

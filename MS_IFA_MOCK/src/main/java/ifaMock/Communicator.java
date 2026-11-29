@@ -15,10 +15,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Component
 @EnableScheduling
-@RabbitListener(queues = "bestellStatusQueue")
+@RabbitListener(queues = RabbitConfig.COMMAND_QUEUE)
 public class Communicator {
-
-	private final static String QUEUE_NAME = "bestellStatusQueue";
 
 	@PostConstruct
 	public void populateMovieCache() {
@@ -36,7 +34,9 @@ public class Communicator {
 		if (message.startsWith("incrementStatus=")) {
 			String id = message.replace("incrementStatus=", "");
 			bestellung = Bestellung.bestellungen.get(id);
-			bestellung.increment();
+			// Unknown IDs are ignored; throwing here would make the listener requeue the message forever.
+			if (bestellung != null)
+				bestellung.increment();
 		}
 
 		// new Order
@@ -74,7 +74,7 @@ public class Communicator {
 	private RabbitTemplate rabbitTemplate;
 
 	public void sendMessage(String message) {
-		this.rabbitTemplate.convertAndSend(QUEUE_NAME, message);
+		this.rabbitTemplate.convertAndSend(RabbitConfig.STATUS_QUEUE, message);
 		System.out.println(" [x] mock Sent '" + message + "'");
 	}
 }

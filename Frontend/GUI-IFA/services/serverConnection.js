@@ -59,6 +59,7 @@ class ServerConnection {
 	connect(callback) {
 		var socket = new SockJS(this.URI + socketEndpoint);
 		var stomp = Stomp.over(socket);
+		this.stomp = stomp;
 
 		stomp.connect({}, (frame) => {
 
@@ -68,10 +69,11 @@ class ServerConnection {
 			});
 		});
 	}
-		
+
 	disconnect() {
-		if (stomp != null) {
-			stomp.disconnect();
+		if (this.stomp) {
+			this.stomp.disconnect();
+			this.stomp = null;
 		}
 		console.log("Disconnected");
 	}

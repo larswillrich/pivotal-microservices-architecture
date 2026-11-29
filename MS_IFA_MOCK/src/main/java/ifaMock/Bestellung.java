@@ -1,7 +1,7 @@
 package ifaMock;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Component;
 
@@ -18,7 +18,8 @@ public class Bestellung {
 	private String id;
 	private int percentage;
 
-	public static Map<String, Bestellung> bestellungen = new HashMap<>();
+	// Accessed from the RabbitMQ listener thread.
+	public static Map<String, Bestellung> bestellungen = new ConcurrentHashMap<>();
 
 	public Bestellung() {
 		this.currentStatus = STATUS.values()[0];

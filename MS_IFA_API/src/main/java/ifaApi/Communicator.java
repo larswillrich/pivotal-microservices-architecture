@@ -2,8 +2,6 @@ package ifaApi;
 
 import java.io.IOException;
 
-import javax.annotation.PostConstruct;
-
 import org.springframework.amqp.rabbit.annotation.RabbitHandler;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -18,14 +16,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Component
 @EnableScheduling
-@RabbitListener(queues = "bestellStatusQueue")
+@RabbitListener(queues = RabbitConfig.STATUS_QUEUE)
 public class Communicator {
-
-	private final static String QUEUE_NAME = "bestellStatusQueue";
-
-	@PostConstruct
-	public void populateMovieCache() {
-	}
 
 	@Autowired
 	RESTAPI api;
@@ -60,7 +52,7 @@ public class Communicator {
 	private RabbitTemplate rabbitTemplate;
 
 	public void sendMessage(String message) {
-		this.rabbitTemplate.convertAndSend(QUEUE_NAME, message);
+		this.rabbitTemplate.convertAndSend(RabbitConfig.COMMAND_QUEUE, message);
 		System.out.println(" [x] api Sent '" + message + "'");
 	}
 

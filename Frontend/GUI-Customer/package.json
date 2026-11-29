@@ -3,8 +3,9 @@
   "version" : "1.0.0",
   "main" : "./",
   "scripts" : {
-    "test" : "echo \"Error: no test specified\" && exit 1",
-    "postinstall" : "webpack-dev-server --host 0.0.0.0 --port 8124"
+    "build" : "webpack",
+    "start" : "webpack-dev-server --host 0.0.0.0 --port 8124",
+    "test" : "echo \"Error: no test specified\" && exit 1"
   },
   "license" : "ISC",
   "dependencies" : {

@@ -1,42 +1,50 @@
 package ifaApi;
 
-import java.io.IOException;
-import java.util.List;
-
-import org.springframework.amqp.rabbit.connection.Connection;
+import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnCloudPlatform;
+import org.springframework.boot.cloud.CloudPlatform;
 import org.springframework.cloud.Cloud;
 import org.springframework.cloud.CloudFactory;
-import org.springframework.cloud.service.ServiceInfo;
 import org.springframework.cloud.service.common.AmqpServiceInfo;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 
-import com.rabbitmq.client.Channel;
-
+/**
+ * RabbitMQ setup.
+ *
+ * On Cloud Foundry the connection is taken from the bound service "IFACommunication".
+ * Everywhere else Spring Boot auto-configures the connection from the
+ * spring.rabbitmq.* properties (default: localhost:5672).
+ */
 @Configuration
 public class RabbitConfig {
 
+	/** API -> IFA: commands (newOrder, incrementStatus=..., getOrder=..., deleteOrder=...). */
+	static final String COMMAND_QUEUE = "bestellCommandQueue";
+	/** IFA -> API: order state as JSON. */
+	static final String STATUS_QUEUE = "bestellStatusQueue";
+
+	/** Declared by Spring AMQP's RabbitAdmin when the first connection is opened. */
+	@Bean
+	public Queue bestellCommandQueue() {
+		return new Queue(COMMAND_QUEUE, false, false, false);
+	}
+
+	@Bean
+	public Queue bestellStatusQueue() {
+		return new Queue(STATUS_QUEUE, false, false, false);
+	}
+
 	@Bean
 	@Primary
-	public ConnectionFactory rabbitConnectionFactory() {
-		CloudFactory cloudFactory = new CloudFactory();
-		Cloud cloud = cloudFactory.getCloud();
-		List<ServiceInfo> serviceInfos = cloud.getServiceInfos();
+	@ConditionalOnCloudPlatform(CloudPlatform.CLOUD_FOUNDRY)
+	public ConnectionFactory cloudFoundryConnectionFactory() {
+		Cloud cloud = new CloudFactory().getCloud();
 		AmqpServiceInfo serviceInfo = (AmqpServiceInfo) cloud.getServiceInfo("IFACommunication");
-		String serviceID = serviceInfo.getId();
-		ConnectionFactory serviceConnector = cloud.getServiceConnector(serviceID, ConnectionFactory.class, null);
-
-		Connection connection = serviceConnector.createConnection();
-		Channel channel = connection.createChannel(false);
-		try {
-			channel.queueDeclare("bestellStatusQueue", false, false, false, null);
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-		return serviceConnector;
+		return cloud.getServiceConnector(serviceInfo.getId(), ConnectionFactory.class, null);
 	}
 
 	@Bean
