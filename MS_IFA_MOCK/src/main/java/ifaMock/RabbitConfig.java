@@ -3,13 +3,12 @@ package ifaMock;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnCloudPlatform;
-import org.springframework.boot.cloud.CloudPlatform;
 import org.springframework.cloud.Cloud;
 import org.springframework.cloud.CloudFactory;
 import org.springframework.cloud.service.common.AmqpServiceInfo;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Primary;
 
 /**
@@ -40,7 +39,7 @@ public class RabbitConfig {
 
 	@Bean
 	@Primary
-	@ConditionalOnCloudPlatform(CloudPlatform.CLOUD_FOUNDRY)
+	@Conditional(CloudFoundryCondition.class)
 	public ConnectionFactory cloudFoundryConnectionFactory() {
 		Cloud cloud = new CloudFactory().getCloud();
 		AmqpServiceInfo serviceInfo = (AmqpServiceInfo) cloud.getServiceInfo("IFACommunication");

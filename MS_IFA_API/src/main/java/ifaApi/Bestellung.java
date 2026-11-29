@@ -90,7 +90,7 @@ public class Bestellung {
 		if (status == STATUS.EMPFANGEN)
 			return 100;
 		int steps = STATUS.values().length;
-		return 100 / steps + (status.ordinal() * 100) / steps;
+		return (status.ordinal() + 1) * 100 / steps;
 	}
 
 	public STATUS getCurrentStatus() {
