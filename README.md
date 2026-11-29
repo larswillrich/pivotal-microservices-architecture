@@ -42,7 +42,11 @@ Flow of an order change:
 | Path | Description |
 | --- | --- |
 | `MS_IFA_API/` | Spring Boot API: REST endpoints, WebSocket/STOMP broker, RabbitMQ client, in-memory order cache |
+| `MS_IFA_API/src/test/` | JUnit 4 tests for the order model and its JSON output |
 | `MS_IFA_MOCK/` | Spring Boot back-end service: owns order state and processes commands from the queue |
+| `MS_IFA_MOCK/src/main/java/ifaMock/OrderCommand.java` | Parser for the command text sent by the API (`newOrder`, `incrementStatus=<id>`, `getOrder=<id>`, `deleteOrder=<id>`) |
+| `MS_IFA_MOCK/src/test/` | JUnit 4 tests for the command parser and the order model |
+| `.github/workflows/ci.yml` | GitHub Actions workflow: builds and tests both Spring Boot services on JDK 8 |
 | `Frontend/GUI-IFA/` | AngularJS 1.x UI (webpack 1, Babel) for creating and advancing orders |
 | `Frontend/GUI-Customer/` | React 15 UI (webpack 1, Babel) for the customer's order lookup |
 | `Frontend/GUI-Retailer/` | Angular 2 UI (TypeScript, webpack, lite-server) for the order list |
@@ -59,7 +63,9 @@ Each Java service has a `manifest.yml` for Cloud Foundry. The `dist/` folders of
 - Spring Boot 1.4.0.RELEASE (web, WebSocket, AMQP)
 - Spring AMQP / RabbitMQ
 - Spring Cloud Connectors 1.1.0 (service binding on Cloud Foundry)
-- Jackson for JSON
+- Jackson for JSON (version managed by the Spring Boot parent)
+- JUnit 4 and Spring Test for unit tests (`spring-boot-starter-test`, test scope)
+- GitHub Actions for CI
 
 **Front end**
 
@@ -131,6 +137,24 @@ npm start          # compiles TypeScript and starts lite-server
 
 `npm start` in GUI-IFA and GUI-Customer starts webpack-dev-server with hot reload. To build the production bundle without a server, run `npm run build` (writes `bundle.js` or `dist/bundle.js`). Opening `Frontend/GUI-ALL/index.html` shows GUI-IFA and GUI-Customer together, so both dev servers must be running.
 
+## Tests and CI
+
+Both Spring Boot services have unit tests under `src/test/java`. They cover the pure logic and need no RabbitMQ broker:
+
+- **MS_IFA_MOCK**: command parsing (`OrderCommandTest`), order IDs, status transitions and progress values (`BestellungTest`)
+- **MS_IFA_API**: order IDs and progress values (`BestellungTest`), and the sorted JSON list that is sent to the browsers (`BestellungJsonTest`)
+
+Run them locally with JDK 8 and Maven 3:
+
+```bash
+cd MS_IFA_API  && mvn verify
+cd MS_IFA_MOCK && mvn verify
+```
+
+`mvn verify` compiles the code, runs the tests and packages the jar. The GitHub Actions workflow in `.github/workflows/ci.yml` runs the same command for both services on every push and pull request.
+
+The front ends are not part of the CI workflow. Their toolchain (webpack 1, Angular 2 with `typings`) is old and needs a legacy Node.js setup to build.
+
 ## REST API
 
 The endpoints are plain request mappings (the front ends and the examples use GET) and allow cross-origin calls from any origin (`@CrossOrigin(origins = "*")`).
@@ -197,10 +221,11 @@ The `cf-maven-plugin` in the POMs is configured for the original Pivotal Web Ser
 - **No persistence.** Orders live in memory in both services. A restart loses all orders, and the API cache is repopulated only by new messages from the back end.
 - **Single-instance design.** The state is not shared between instances. Scaling out needs a shared store.
 - **No authentication or authorisation.** Any client can create, advance or delete orders. CORS and WebSocket origins are open (`*`).
-- **Outdated versions.** Spring Boot 1.4.0, webpack 1, AngularJS 1.5 and Angular 2 are old and no longer maintained. Upgrading is a larger task.
+- **Outdated versions.** Spring Boot 1.4.0, webpack 1, AngularJS 1.5 and Angular 2 are old and no longer maintained. Upgrading is a larger task. The explicit Jackson 2.6.3 pin in the POMs was removed, so Jackson now uses the version managed by Spring Boot.
 - **Hard-coded API address** in each front end (see above).
 - **Front-end bundles are committed.** `bundle.js` and `dist/` files are checked in. Rebuild them after changing front-end code.
-- **Mock percentage.** The mock computes the progress percentage from the new status, while the API computes it from the previous one. Progress values therefore differ slightly between the two.
+- **Test coverage is limited to the core logic.** The RabbitMQ listeners, REST endpoints and front ends have no automated tests yet. Only the back ends are built in CI.
+- **Progress formula is duplicated.** `Bestellung` exists in both services with the same `percentageFor` formula. A change has to be made in both places.
 
 ## License
 

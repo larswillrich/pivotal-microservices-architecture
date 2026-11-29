@@ -19,7 +19,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 public class Communicator {
 
 	@PostConstruct
-	public void populateMovieCache() {
+	public void announceOnStartup() {
 		sendMessage("hello bestellStatusQueue from mock!!");
 	}
 
@@ -28,34 +28,29 @@ public class Communicator {
 
 		System.out.println(" [x] IFA Received '" + message + "'");
 
+		OrderCommand command = OrderCommand.parse(message);
 		Bestellung bestellung = null;
 
-		// increment Order
-		if (message.startsWith("incrementStatus=")) {
-			String id = message.replace("incrementStatus=", "");
-			bestellung = Bestellung.bestellungen.get(id);
-			// Unknown IDs are ignored; throwing here would make the listener requeue the message forever.
-			if (bestellung != null)
-				bestellung.increment();
-		}
-
-		// new Order
-		if (message.startsWith("newOrder")) {
-			String id = message.replace("newOrder", "");
+		switch (command.getType()) {
+		case NEW_ORDER:
 			bestellung = new Bestellung();
 			Bestellung.bestellungen.put(bestellung.getID(), bestellung);
-		}
-
-		// get Order by ID
-		if (message.startsWith("getOrder=")) {
-			String id = message.replace("getOrder=", "");
-			bestellung = Bestellung.bestellungen.get(id);
-		}
-				
-		// get Order by ID
-		if (message.startsWith("deleteOrder=")) {
-			String id = message.replace("deleteOrder=", "");
-			Bestellung.bestellungen.remove(id);
+			break;
+		case INCREMENT_STATUS:
+			// Unknown IDs are ignored; throwing here would make the listener requeue the message forever.
+			bestellung = Bestellung.bestellungen.get(command.getOrderId());
+			if (bestellung != null)
+				bestellung.increment();
+			break;
+		case GET_ORDER:
+			bestellung = Bestellung.bestellungen.get(command.getOrderId());
+			break;
+		case DELETE_ORDER:
+			Bestellung.bestellungen.remove(command.getOrderId());
+			break;
+		default:
+			System.out.println(" [x] IFA ignored unknown command '" + message + "'");
+			break;
 		}
 
 		if (bestellung == null)

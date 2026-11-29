@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Build and test ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [MS_IFA_API, MS_IFA_MOCK]
+    steps:
+      - uses: actions/checkout@v4
+
+      # The services are Spring Boot 1.4 applications and target Java 8.
+      - name: Set up JDK 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: maven
+          cache-dependency-path: ${{ matrix.service }}/pom.xml
+
+      - name: Build, run unit tests and package
+        working-directory: ${{ matrix.service }}
+        run: mvn -B -ntp verify

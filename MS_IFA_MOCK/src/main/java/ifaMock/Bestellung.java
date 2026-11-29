@@ -74,9 +74,17 @@ public class Bestellung {
 		if (status.compareTo(STATUS.EMPFANGEN) == 0)
 			this.percentage = 100;
 		else
-			this.percentage = 100 / numberSteps() + (status.ordinal() * 100) / numberSteps();
+			this.percentage = percentageFor(status);
 
 		return status;
+	}
+
+	/** Progress in percent for a status: 100 for EMPFANGEN, otherwise evenly spread over the steps. */
+	public static int percentageFor(STATUS status) {
+		if (status == STATUS.EMPFANGEN)
+			return 100;
+		int steps = STATUS.values().length;
+		return 100 / steps + (status.ordinal() * 100) / steps;
 	}
 
 	public STATUS getCurrentStatus() {
